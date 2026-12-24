@@ -264,8 +264,6 @@ That builds the plugin, copies it to `gtaw-oldhud.asi` and checks the result. Th
 
 The check at the end, which `cargo xtask verify <file>` also runs on any `.asi`, confirms a native 64-bit DLL that imports only from Windows itself, with the hardening bits set and a stamp for every game build in [`builds.txt`](builds.txt). FiveM refuses a plugin with no stamp for the build it is running, which looks like "it does nothing" unless you read its console. When Rockstar ships a new build, that file is the only one to change.
 
-> The plugin **cannot** be written in C#: FiveM's ASI loader refuses managed DLLs outright.
-
 ### Where things are
 
 | | |
@@ -319,7 +317,7 @@ The plugin is a **passive listener**, and every claim below is readable in the s
 - **No outbound connection, ever.** There is no update check. A test fails if anything that gets installed contains a URL that is not a `data:` URI, or a call that could make a request.
 - **Nothing is hooked, patched or read from memory.** It calls no game native, so it does not depend on `sv_scriptHookAllowed`. It never sends a message and never invokes an interface callback.
 - **Memory-safe where it matters.** Everything that reads bytes from a socket or a file is in a crate that forbids unsafe code. What is left is one file, [`src/win.rs`](src/win.rs), with three `kernel32` calls.
-- **No third-party code.** `Cargo.lock` lists this project's own three packages, so there is no crate to be compromised or to carry an advisory.
+- **No supply chain to poison.** `Cargo.lock` lists this project's own three packages and nothing else, a test fails if that changes, and CI builds with cargo's network access switched off. What does come from outside is pinned: every CI action to a commit, and the compiler to a version. Dependabot offers a new one only after it has been out for [seven days](.github/dependabot.yml).
 - **Bounded.** Messages stop at 8 MB, JSON nesting at 64 levels, and a whole exchange at 8 seconds however slowly it arrives. The JSON reader is fuzzed on every test run. If the plugin does hit a bug of its own, its thread logs it and stops, and the game carries on.
 - **Settings cannot inject.** Colours are accepted only as `#rgb` or `#rrggbb`; names reach the page as text, never as markup; `font_file` must be a bare file name, never a path, and the file must be a font.
 - **Hardened, reproducible binary.** Control Flow Guard, CET, NX, high-entropy ASLR and System32-only imports, checked in CI on the file itself. CI also builds twice in different folders and compares the bytes, and every release carries signed build provenance:

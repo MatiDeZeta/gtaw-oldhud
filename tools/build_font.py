@@ -7,7 +7,7 @@ width, its stroke weight, and the gap it left between each pair of letters, all 
 screenshots of the old HUD. Only spacing and scale are changed. No outline is copied from
 anywhere; the one glyph drawn here, the vertical bar, is a rectangle.
 
-    pip install fonttools brotli
+    pip install fonttools==4.69.1 brotli==1.2.1
     tools/build_font.py
 """
 import os

@@ -39,8 +39,9 @@ numbers.
 - The release build adds CET shadow stack compatibility and resolves its imports from System32
   only, so a DLL left next to the game cannot stand in for a system one.
 - A bug in the plugin is caught, written to the log and ends its thread. It does not end the game.
-- CI pins every action to a commit, gives each job only the permissions it needs, and loads the
-  finished plugin on Windows before it is published.
+- CI pins every action to a commit, gives each job only the permissions it needs, builds with
+  cargo's network access switched off, and loads the finished plugin on Windows before it is
+  published. Updates to the actions and the compiler wait until they have been out for seven days.
 
 **Speed**
 

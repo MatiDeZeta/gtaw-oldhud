@@ -219,3 +219,57 @@ fn verify(root: &Path, plugin: &Path) -> Result {
 fn contains(data: &[u8], what: &[u8]) -> bool {
     !what.is_empty() && data.windows(what.len()).any(|w| w == what)
 }
+
+/// Promises the README makes about the repository itself, kept by the test suite.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn text(path: &str) -> String {
+        fs::read_to_string(Path::new("..").join(path)).unwrap()
+    }
+
+    #[test]
+    fn there_are_no_third_party_crates() {
+        // A package that is not part of this workspace has a line saying where it came from.
+        let lock = text("Cargo.lock");
+        let sources: Vec<_> = lock.lines().filter(|l| l.starts_with("source")).collect();
+        assert!(sources.is_empty(), "{sources:?}");
+    }
+
+    #[test]
+    fn every_action_is_pinned_to_a_commit() {
+        let mut seen = 0;
+        for file in fs::read_dir("../.github/workflows").unwrap() {
+            let path = file.unwrap().path();
+            let workflow = fs::read_to_string(&path).unwrap();
+            for line in workflow.lines() {
+                let Some((_, action)) = line.split_once("uses:") else {
+                    continue;
+                };
+                let (action, version) = action.split_once('#').unwrap_or((action, ""));
+                let commit = action
+                    .trim()
+                    .rsplit_once('@')
+                    .map_or("", |(_, commit)| commit);
+                assert!(
+                    commit.len() == 40 && commit.bytes().all(|b| b.is_ascii_hexdigit()),
+                    "{}: {line}",
+                    path.display()
+                );
+                assert!(version.trim().starts_with('v'), "say which version: {line}");
+                seen += 1;
+            }
+        }
+        assert!(seen > 0);
+    }
+
+    #[test]
+    fn the_version_is_the_same_everywhere() {
+        let version = env!("CARGO_PKG_VERSION");
+        let changelog = text("CHANGELOG.md");
+        let latest = changelog.lines().find(|l| l.starts_with("## ")).unwrap();
+        assert_eq!(latest, format!("## v{version}"));
+        assert!(text("README.md").contains(&format!("badge/version-{version}-")));
+    }
+}

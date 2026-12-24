@@ -13,6 +13,8 @@ permissions: {}
 
 env:
   CARGO_TERM_COLOR: always
+  # There is nothing to download, so cargo is not allowed to.
+  CARGO_NET_OFFLINE: "true"
 
 jobs:
   # Everything but the DLL itself runs anywhere, so it is checked on Linux first. The browser
