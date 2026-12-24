@@ -28,15 +28,15 @@ top of that, and it is better stated than glossed over:
 
 **Attaching to a browser's remote debugging port is a documented technique for stealing
 credentials.** Infostealer malware does exactly this to lift cookies and session tokens out of
-Chrome. A model looking at this binary sees WinHTTP WebSocket calls, the strings
+Chrome. A model looking at this binary sees socket calls, the strings
 `Page.createIsolatedWorld` and `Runtime.evaluate`, a loopback address and a port number, and finds
 a partial match to that family. That is a fair thing for a scanner to notice.
 
 What separates this from that family is what it does with the connection, all of which is readable
 in the source:
 
-- It connects to loopback only, and refuses any endpoint that is not on loopback, checked in
-  `src/cdp/client.cpp` and covered by `tests/wsurl_test.cpp`.
+- It connects to loopback only. The address is a constant in `core/src/net.rs`, and nothing in
+  that file accepts a host name.
 - It attaches to FiveM's own interface and reads the HUD messages already being delivered to it.
 - It makes no outbound connection, downloads nothing, and has no update check.
 - It never sends a message, never invokes an interface callback, never calls a game native, and
@@ -62,15 +62,15 @@ to how it gets the data, not something that can be engineered away.
   If someone hands you a `gtaw-oldhud.asi` from anywhere else and that command fails, do not run
   it. A tampered copy is the one real risk here, and it is the risk this check actually addresses.
 
-- **Check it is loadable and is what it claims.** `tests/verify_asi.py gtaw-oldhud.asi` confirms it
-  is a native 64-bit DLL with no CLR header, exports nothing, has NX, ASLR and high-entropy ASLR
-  set, and carries the FX_ASI_BUILD stamps.
+- **Check it is loadable and is what it claims.** `cargo xtask verify gtaw-oldhud.asi` confirms it
+  is a native 64-bit DLL that imports only from Windows itself, exports nothing but its entry
+  point, has its hardening bits set, and carries a stamp for every game build.
 
-- **Build it yourself.** `build.bat` needs only the free Visual Studio Build Tools, and there is
-  nothing to restore first because the project has no dependencies. Then the file is one you made.
+- **Build it yourself.** `cargo xtask build` needs only Rust and the free Visual Studio Build Tools,
+  and fetches nothing, because the project has no dependencies. Then the file is one you made.
 
-- **Read it.** It is under 3,000 lines with no third-party code in it at all. The injected script
-  is one string literal in `src/hud/payload.cpp`; the whole network path is `src/cdp/`.
+- **Read it.** It is about 5,000 lines, a third of them tests, with no third-party code in it at all. The injected script
+  is `core/src/hud/hud.js`, and the whole network path is `core/src/net.rs` and `core/src/cdp.rs`.
 
 - **Report the false positive.** If Defender flagged it, Microsoft's
   [false positive form](https://www.microsoft.com/en-us/wdsi/filesubmission) usually clears an

@@ -1,0 +1,71 @@
+/* Colour, stacking and nothing else. Every position and size is worked out in hud.js, because
+   that is how the old HUD was laid out: offsets from the minimap's corner as a fraction of the
+   screen, at the game's own text scales.
+
+   Every rule carries the root's id, so that the reset below beats a stray element rule in the
+   page's own stylesheet without also beating the rules that follow it. */
+#gtaw-oldhud-root{
+  position:fixed; inset:0; margin:0; padding:0; border:0;
+  pointer-events:none;
+  z-index:4550;
+  font-family:var(--ohud-font);
+  font-weight:var(--ohud-weight);
+  text-rendering:geometricPrecision;
+  -webkit-font-smoothing:antialiased;
+  transition:opacity 200ms linear;
+  contain:strict;
+}
+#gtaw-oldhud-root *{
+  margin:0; padding:0; border:0; box-sizing:border-box;
+  font:inherit; color:inherit; text-align:left; background:none;
+}
+
+/* One drawn string. The game gave every one of these an alpha of 200, outline and all, so it is
+   applied to the line and not to its colours. --ohud-sx fits a face that is not the built-in one
+   to the old HUD's width. */
+#gtaw-oldhud-root .ohud-line{
+  position:absolute;
+  white-space:pre;
+  line-height:1;
+  color:var(--ohud-text);
+  text-shadow:var(--ohud-outline);
+  opacity:var(--ohud-alpha);
+  transform:scaleX(var(--ohud-sx,1));
+  transform-origin:0 50%;
+}
+#gtaw-oldhud-root .ohud-mid{
+  transform:translateX(-50%) scaleX(var(--ohud-sx,1));
+  transform-origin:50% 50%;
+}
+#gtaw-oldhud-root .ohud-ruler{ visibility:hidden; left:0; top:0; }
+#gtaw-oldhud-root .ohud-ruler i{ display:inline-block; width:0; height:0; }
+
+/* The duty lines were the one thing the old HUD drew fully opaque. */
+#gtaw-oldhud-root .ohud-solid{ opacity:1; }
+
+#gtaw-oldhud-root .ohud-cash{ color:var(--ohud-cash); }
+#gtaw-oldhud-root .ohud-bank{ color:var(--ohud-bank); }
+#gtaw-oldhud-root .ohud-admin{ color:var(--ohud-admin); }
+#gtaw-oldhud-root .ohud-tester{ color:var(--ohud-tester); }
+#gtaw-oldhud-root .ohud-blue{ color:var(--ohud-blue); }
+#gtaw-oldhud-root .ohud-yellow{ color:var(--ohud-yellow); }
+#gtaw-oldhud-root .ohud-red{ color:var(--ohud-red); }
+#gtaw-oldhud-root .ohud-orange{ color:var(--ohud-orange); }
+#gtaw-oldhud-root .ohud-green{ color:var(--ohud-green); }
+
+/* While the game's layout editor is open the old HUD's blocks can be taken hold of the way its
+   own widgets can: outlined, dragged, scaled with the wheel, hidden with the cross. */
+#gtaw-oldhud-root .ohud-x{ display:none; }
+#gtaw-oldhud-root.ohud-editing .ohud-line{
+  pointer-events:auto; cursor:move;
+  outline:1px dashed rgba(255,172,0,0.8); outline-offset:2px;
+}
+#gtaw-oldhud-root.ohud-editing .ohud-faded{ opacity:0.3; }
+#gtaw-oldhud-root.ohud-editing .ohud-x{
+  display:flex; position:absolute; top:-10px; right:-10px; width:20px; height:20px;
+  align-items:center; justify-content:center; border-radius:50%;
+  background:#c0392b; color:#fff; border:1px solid rgba(255,255,255,0.85);
+  font:15px/1 sans-serif; text-shadow:none; cursor:pointer; pointer-events:auto;
+  transform:scaleX(calc(1 / var(--ohud-sx,1)));
+}
+#gtaw-oldhud-root.ohud-editing .ohud-x::before{ content:"\00d7"; }

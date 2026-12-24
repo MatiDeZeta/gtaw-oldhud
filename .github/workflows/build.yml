@@ -7,95 +7,128 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
-permissions:
-  contents: write
-  id-token: write        # build provenance signing
-  attestations: write
+# Nothing by default. Each job asks for what it needs, and only the one that publishes a release
+# can write anything. Actions are pinned to a commit, because a tag can be moved.
+permissions: {}
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
-  # Most of the plugin is portable C++ plus one script, so the logic is checked on Linux where
-  # the sanitizers are available. This gates the Windows build: there is no point producing a
-  # binary from source that does not pass its own tests.
+  # Everything but the DLL itself runs anywhere, so it is checked on Linux first. The browser
+  # tests use the Chrome that is already on the runner.
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Run the test suite
-        run: ./tests/run.sh
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked
+      - run: cargo clippy --package gtaw-oldhud --target x86_64-pc-windows-msvc --locked
+      - run: cargo test --workspace --locked
 
   build:
-    runs-on: windows-latest
+    runs-on: windows-2025
+    timeout-minutes: 20
     needs: test
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
 
-      - name: Build
-        shell: cmd
-        run: build.bat
+      # The same tests, on the system it is for.
+      - run: cargo test --workspace --locked
 
-      # /Brepro makes the linker stamp a content hash instead of a clock, so the same source must
-      # produce the same bytes. Building twice and comparing is what turns that from a flag into
-      # a guarantee: anyone can build this themselves and check their .asi against the release.
-      - name: Verify reproducible rebuild
+      # Builds it, then checks what FiveM and the README both expect of it: a stamp for every game
+      # build, the hardening bits, and imports from Windows only.
+      - run: cargo xtask build
+
+      # The same source has to give the same bytes, so that anyone can build it and compare.
+      - run: cargo xtask reproduce
+
+      # Loads it the way FiveM's loader does. With no game here, waiting for one is success.
+      - name: Load it
         shell: pwsh
         run: |
-          $first = (Get-FileHash .\gtaw-oldhud.asi -Algorithm SHA256).Hash
-          & .\build.bat
-          if ($LASTEXITCODE -ne 0) { throw "Second build failed with exit code $LASTEXITCODE" }
-          $second = (Get-FileHash .\gtaw-oldhud.asi -Algorithm SHA256).Hash
-          if ($first -ne $second) { throw "Build is not reproducible: $first != $second" }
-          Write-Host "reproducible: $first"
+          $dir = New-Item -ItemType Directory "$env:RUNNER_TEMP\plugins"
+          Copy-Item gtaw-oldhud.asi $dir
+          Add-Type -Namespace Native -Name Kernel -MemberDefinition `
+            '[DllImport("kernel32", CharSet = CharSet.Unicode, SetLastError = true)] public static extern IntPtr LoadLibrary(string path);'
+          if ([Native.Kernel]::LoadLibrary("$dir\gtaw-oldhud.asi") -eq [IntPtr]::Zero) {
+            throw "it did not load: error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())"
+          }
+          Start-Sleep 4
+          $log = Get-Content "$dir\gtaw-oldhud.log"
+          $log
+          if (-not ($log -match 'Waiting: no interface yet')) { throw "it did not start" }
 
-      # If the FX_ASI_BUILD stamp for the running game build is missing, FiveM declines to load
-      # the plugin and writes nothing anywhere, which looks exactly like "it does nothing".
-      # Checked here so a bad .rc edit cannot reach a release.
-      - name: Verify the binary is loadable
+      - run: (Get-FileHash gtaw-oldhud.asi -Algorithm SHA256).Hash
         shell: pwsh
-        run: python tests/verify_asi.py gtaw-oldhud.asi
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gtaw-oldhud.asi
           path: gtaw-oldhud.asi
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    needs: build
+    permissions:
+      contents: write
+      actions: read          # to fetch what the build job made
+      id-token: write        # to sign the provenance
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the tag is the version that was built
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+
+      - run: gh run download "$GITHUB_RUN_ID" --name gtaw-oldhud.asi
 
       # Signed proof that this exact .asi came out of this repository at this commit:
       #   gh attestation verify gtaw-oldhud.asi --repo <owner>/<repo>
-      - name: Attest build provenance
-        if: startsWith(github.ref, 'refs/tags/')
-        continue-on-error: true
-        uses: actions/attest-build-provenance@v2
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: gtaw-oldhud.asi
 
       - name: Release
-        if: startsWith(github.ref, 'refs/tags/')
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           # Release notes = the top (current) section of CHANGELOG.md
           awk '/^## /{n++} n==1' CHANGELOG.md > notes.md
-          {
-            echo
-            echo '---'
-            echo
-            echo 'Put `gtaw-oldhud.asi` in your FiveM installation’s `FiveM.app\plugins\` folder. On first run'
-            echo 'it writes `gtaw-oldhud.settings.txt` next to itself with every option explained,'
-            echo 'and `gtaw-oldhud.log` recording what it did.'
-            echo
-            echo 'SHA-256:'
-            echo
-            echo '```'
-            sha256sum gtaw-oldhud.asi
-            echo '```'
-            echo
-            echo 'Check it was built from this repository, by this commit:'
-            echo
-            echo '```'
-            echo "gh attestation verify gtaw-oldhud.asi --repo $GITHUB_REPOSITORY"
-            echo '```'
-          } >> notes.md
+          cat >> notes.md <<EOF
+
+          ---
+
+          Put \`gtaw-oldhud.asi\` in your FiveM installation’s \`FiveM.app\\plugins\\\` folder. On first run
+          it writes \`gtaw-oldhud.settings.txt\` next to itself with every option explained,
+          and \`gtaw-oldhud.log\` recording what it did.
+
+          SHA-256:
+
+          \`\`\`
+          $(sha256sum gtaw-oldhud.asi)
+          \`\`\`
+
+          Check it was built from this repository, by this commit:
+
+          \`\`\`
+          gh attestation verify gtaw-oldhud.asi --repo $GITHUB_REPOSITORY
+          \`\`\`
+          EOF
           gh release create "$GITHUB_REF_NAME" gtaw-oldhud.asi --title "$GITHUB_REF_NAME" --notes-file notes.md --latest \
             || gh release upload "$GITHUB_REF_NAME" gtaw-oldhud.asi --clobber

@@ -1,0 +1,26 @@
+[alias]
+xtask = "run --quiet --package xtask --"
+
+# The release build. No C runtime DLL to install, Control Flow Guard, CET shadow stacks, ASLR with
+# high entropy, NX, a content hash in place of a timestamp, and imports resolved from System32
+# only, so a DLL dropped next to the game cannot stand in for a system one.
+[target.x86_64-pc-windows-msvc]
+rustflags = [
+  "-Ctarget-feature=+crt-static",
+  "-Ccontrol-flow-guard=yes",
+  "-Clink-arg=/DYNAMICBASE",
+  "-Clink-arg=/HIGHENTROPYVA",
+  "-Clink-arg=/NXCOMPAT",
+  "-Clink-arg=/CETCOMPAT",
+  "-Clink-arg=/DEPENDENTLOADFLAG:0x800",
+  "-Clink-arg=/Brepro",
+]
+
+# The cross build from Linux. MinGW has no Control Flow Guard and no dependent load flag.
+[target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc"
+rustflags = [
+  "-Ctarget-feature=+crt-static",
+  "-Clink-arg=-static-libgcc",
+  "-Clink-arg=-Wl,--nxcompat,--dynamicbase,--high-entropy-va,--no-insert-timestamp",
+]

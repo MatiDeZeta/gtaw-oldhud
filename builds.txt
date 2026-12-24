@@ -1,0 +1,23 @@
+# The game builds the plugin says it supports, one per line.
+#
+# FiveM's loader looks each plugin up by the build that is running and refuses one that does not
+# list it. A server picks its own build, so all of them have to be here. A line for a build that
+# does not exist costs nothing; add one when Rockstar ships an update.
+2189
+2372
+2545
+2612
+2699
+2802
+2944
+3095
+3258
+3323
+3407
+3442
+3570
+3679
+3751
+3775
+3788
+3889

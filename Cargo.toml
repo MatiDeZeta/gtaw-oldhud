@@ -1,0 +1,52 @@
+[workspace]
+members = ["core", "xtask"]
+resolver = "3"
+
+[workspace.package]
+version = "2.0.0"
+edition = "2024"
+rust-version = "1.97"
+license = "MIT"
+authors = ["MatiDeZeta"]
+repository = "https://github.com/MatiDeZeta/gtaw-oldhud"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_debug_implementations = "allow"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+undocumented_unsafe_blocks = "deny"
+
+# The .asi itself: DllMain, the four Windows calls it needs, and nothing else. Everything the
+# plugin actually does is in core/, which forbids unsafe code.
+[package]
+name = "gtaw-oldhud"
+description = "Draws GTA World's old HUD in FiveM"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[target.'cfg(windows)'.dependencies]
+oldhud-core = { path = "core" }
+
+[lints]
+workspace = true
+
+# Panics unwind, deliberately: the worker catches them, writes them to the log and stops. Aborting
+# would take the whole game down with a plugin that only draws text.
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = true
+overflow-checks = true

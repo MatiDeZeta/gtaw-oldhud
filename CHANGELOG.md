@@ -1,5 +1,61 @@
 # Changelog
 
+## v2.0.0
+
+Rewritten in Rust, and redrawn from measurements of the old HUD. Settings and layout files from
+1.x keep working as they are.
+
+**How it looks**
+
+- **Every size and position was measured again**, on screenshots of the old HUD at 1280x720 and
+  1600x900. Capitals are 4% taller than 1.1.1 drew them, every line sits on the baseline the
+  original had, and the text beside the minimap starts where the original's did. Against those
+  screenshots the text now lands within about a pixel.
+- **A new built-in face.** Oswald is replaced by Antonio, which is much closer to the original's
+  letters, with its weight, its width and the gap after each letter set to what was measured.
+  `font_weight = 400` still means "as the old HUD drew it". Your own
+  `gtaw-oldhud.font.ttf` is still used ahead of it.
+- **Two styles, `hud_style = 3.8` and `hud_style = 2.0`.** 3.8, the default, has fuel bars, one
+  divider beside the compass letter and the clock. 2.0 has `Fuel 31%`, a divider on both sides of
+  the compass letter in a vehicle, and a server line with hyphens and no clock.
+- The server line is separated by en dashes, not em dashes, and there is no longer a divider to
+  the left of the compass letter in the 3.8 style.
+- The fuel bars and the dividers run from the baseline to just above the capitals.
+- **A long balance no longer runs off the screen.** It is pushed in from the right until it clears
+  the edge.
+
+Several of these were first worked out by [chaseyuu](https://github.com/chaseyuu) in
+[#1](https://github.com/MatiDeZeta/gtaw-oldhud/pull/1). Measuring separately gave nearly the same
+numbers.
+
+**Security**
+
+- **No unsafe code outside one short file.** Everything that reads bytes off a socket or a disk is
+  in a crate that forbids it.
+- **Still no dependencies**, now without WinHTTP either. The loopback address is a constant: there is
+  no longer a WebSocket address to check, because only the target's id is taken from it.
+- Every exchange with the browser has one deadline for the whole of it, so an endpoint that
+  answers a byte at a time cannot hold the plugin up.
+- The release build adds CET shadow stack compatibility and resolves its imports from System32
+  only, so a DLL left next to the game cannot stand in for a system one.
+- A bug in the plugin is caught, written to the log and ends its thread. It does not end the game.
+- CI pins every action to a commit, gives each job only the permissions it needs, and loads the
+  finished plugin on Windows before it is published.
+
+**Speed**
+
+- A message now changes the text nodes whose text changed and nothing else. Positions are worked
+  out only when the screen, the minimap, the font or the layout does.
+- After the interface reloads, the plugin reattaches at the next heartbeat instead of waiting out
+  a retry first.
+
+**Under the hood**
+
+- Works with the browser FiveM moved to in 2026, where the GTA World frame can be given a process of
+  its own.
+- The tests run the plugin against a real Chrome rather than a stand-in for one.
+- `cargo xtask build` replaces `build.bat` and `build-mingw.sh`.
+
 ## v1.1.1
 
 - **The private execution context is created without universal access.** The injected script

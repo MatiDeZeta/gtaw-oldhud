@@ -1,0 +1,138 @@
+# gtaw-oldhud settings
+#
+# Lines starting with # are ignored. Change the value after the = and restart FiveM.
+# Delete this file to get it back with every option at its default.
+#
+# Colours must be written as #rgb or #rrggbb; anything else is ignored and the default is
+# kept. The defaults are GTA's own HUD palette, which is what the old HUD drew in.
+
+# Set to yes to disable the plugin without removing the file.
+off = no
+
+# FiveM's local CEF debugging port. Only change this if you know it moved.
+port = 13172
+
+# ---- which old HUD ------------------------------------------------------------------
+# It changed over the years. Two versions are built in, each drawn as its screenshots show it:
+#
+#   3.8   fuel as ten bars, one divider beside the compass letter, and the clock in the server
+#         line, which is separated by en dashes
+#   2.0   fuel as a percentage, a divider on both sides of the compass letter in a vehicle, and
+#         a server line without a clock, separated by hyphens
+hud_style = 3.8
+
+# ---- which parts of the old HUD to draw -------------------------------------------
+show_cash      = yes
+show_bank      = yes
+show_location  = yes
+show_speed     = yes
+show_fuel      = yes
+show_odometer  = yes
+
+# The ALT / HDG / ATC line, drawn only in a plane or a helicopter.
+show_aviation  = yes
+
+# The Admin-Duty and Tester-Duty lines under the balances, and the ELS light and siren
+# state in an emergency vehicle.
+show_staff     = yes
+show_els       = yes
+
+# How long the ELS state stays up after it changes, in milliseconds. The old HUD showed it
+# for five seconds and then hid it until the next change. 0 keeps it up the whole time.
+els_hold_ms    = 5000
+
+show_footer    = yes
+show_players   = yes
+
+# The clock in the server line, which only the 3.8 style has.
+show_time      = yes
+
+# ---- which parts of the current HUD to make invisible -------------------------------
+# Comma separated, any of: cash, bank, location, compass, brand, speedo, weather, tips,
+# minimapbar, speedsign. Use "none" to leave the current HUD alone (both HUDs then draw at
+# once, which is useful for lining things up). The last four are parts of the current HUD
+# the old one had no equivalent of at all: the weather bar; the row of status icons beside
+# the balances (a new notification, bleeding, drugged, and the staff duty badge); the
+# minimap tab strip; and the speed limit sign. Take "tips" out of the list to keep those
+# status icons.
+#
+# These are made transparent, not removed. Leave GTAW's own /settings toggles switched ON:
+# turning a widget off in /settings stops it being rendered, and it is not established that
+# the game keeps sending a field whose widget is off. Hiding it here keeps the data coming.
+# The compass is also what the plugin measures to find the minimap before the game sends
+# the minimap rectangle, so removing it from this list does not stop it being read.
+hide_new = cash,bank,location,compass,brand,speedo,weather,tips,minimapbar,speedsign
+
+# ---- the bottom line ----------------------------------------------------------------
+# Reads: <server> - <gamemode> v<version> - <players>/<max_players> - <clock>. Everything but
+# the two names and the maximum comes from the game.
+server_name   = GTA.WORLD
+gamemode_name = Roleplay
+max_players   = 1500
+
+# ---- the fuel line --------------------------------------------------------------------
+# The word in front of the fuel. The old HUD took it from the server, which sent "Fuel"
+# for a tank and the fuel type for anything else.
+fuel_label = Fuel
+
+# ---- the font --------------------------------------------------------------------------
+# The old HUD was drawn in the game's font 4, Chalet Comprime Cologne Sixty. That face is
+# licensed and is not shipped with this plugin. Three things are tried, in order:
+#
+#   1. the file named here, if it is next to the .asi  (.ttf .otf .woff .woff2)
+#   2. Chalet Comprime Cologne Sixty, if it is installed on this machine
+#   3. the condensed face built into the plugin
+#
+# So to get the original face exactly, put your own copy of it next to the .asi under this
+# name. The built-in face is an open one given the original's width, weight and letter spacing,
+# and any other face is squeezed to match it. Leave empty to skip step 1.
+font_file = gtaw-oldhud.font.ttf
+
+# ---- units ---------------------------------------------------------------------------
+# imperial (MPH and mi.), metric (KMH and km.), or auto to follow the in-game speedometer.
+units = imperial
+
+# ---- size and placement ----------------------------------------------------------------
+# The old HUD's own geometry is built in, so there is only one size control. font_scale
+# multiplies every text scale; 1.0 is the size the old HUD drew at.
+font_scale = 1.0
+
+# How heavy to draw it. 400 is the weight of the old HUD's own strokes, measured from
+# screenshots of it, and the built-in face is a variable font, so anything from 200 to 700 is a
+# real instance of it and not a synthesised one.
+font_weight = 400
+
+# Nudges for the whole block beside the minimap, as a fraction of the screen: 0.01 is one
+# percent of the width or height. Positive x moves it right, positive y moves it down. The
+# old HUD had the same pair, for players whose minimap was not where the safe zone said.
+# Everything else is placed with the game's own /hudlayout: while it is open the old HUD's
+# blocks can be dragged, scaled with the wheel and hidden with their cross, the same as the
+# current widgets. The result is kept in gtaw-oldhud.layout.txt next to the plugin.
+dock_x = 0.0
+dock_y = 0.0
+
+# ---- colour ----------------------------------------------------------------------------
+# text_color is everything not listed separately. blue is the speed, altitude and heading
+# numbers; yellow is the gamemode and version; red, orange and green are the fuel bars, in
+# that order, and green is also ATC ONLINE. outline_width is in pixels on a 1080p screen.
+text_color    = #ffffff
+cash_color    = #73ba83
+bank_color    = #ffffff
+blue_color    = #5db6e5
+yellow_color  = #f0c850
+red_color     = #e03232
+orange_color  = #ff8555
+green_color   = #72cc72
+admin_color   = #1c8000
+tester_color  = #731010
+outline_color = #000000
+outline_width = 1.0
+
+# How opaque the whole thing is. The game drew this text at an alpha of 200 out of 255.
+text_alpha = 0.784
+
+# ---- timing --------------------------------------------------------------------------------
+# How long to wait before retrying a failed connection, and how often to check that the
+# injected HUD is still alive. Both in milliseconds.
+reconnect_ms = 2000
+heartbeat_ms = 4000
