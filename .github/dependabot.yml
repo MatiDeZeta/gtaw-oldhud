@@ -2,7 +2,7 @@
 # somewhere else: the actions CI runs and the Rust compiler. Both are pinned, and this is what
 # moves the pins.
 #
-# Nothing is offered until it has been out for a week. A release that turns out to be compromised
+# Neither is taken until it has been out for a week. A release that turns out to be compromised
 # is usually found and pulled within days, so waiting is what keeps it out of here.
 version: 2
 updates:
@@ -16,9 +16,8 @@ updates:
       actions:
         patterns: ["*"]
 
+  # A cooldown has no effect on this one. The build fails instead while a compiler is too new.
   - package-ecosystem: rust-toolchain
     directory: /
     schedule:
       interval: monthly
-    cooldown:
-      default-days: 7

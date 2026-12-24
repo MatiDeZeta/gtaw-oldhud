@@ -28,6 +28,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # Dependabot offers a new compiler the day it comes out, whatever its cooldown says, so the
+      # wait is enforced here, before anything of it is downloaded.
+      - name: The compiler has been out for seven days
+        run: |
+          version=$(sed -nE 's/^channel = "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' rust-toolchain.toml)
+          manifest=$(curl -fsS --retry 3 --proto '=https' "https://static.rust-lang.org/dist/channel-rust-${version:?is not pinned}.toml")
+          released=$(sed -nE '1,5s/^date = "([0-9-]+)"$/\1/p' <<< "$manifest")
+          days=$(( ($(date +%s) - $(date -d "${released:?is unknown}" +%s)) / 86400 ))
+          echo "Rust $version came out on $released, $days days ago"
+          (( days >= 7 )) || { echo "::error::Rust $version is too new. Run this again once it has been out for seven days."; exit 1; }
+
       - run: rustup toolchain install
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked

@@ -41,7 +41,8 @@ numbers.
 - A bug in the plugin is caught, written to the log and ends its thread. It does not end the game.
 - CI pins every action to a commit, gives each job only the permissions it needs, builds with
   cargo's network access switched off, and loads the finished plugin on Windows before it is
-  published. Updates to the actions and the compiler wait until they have been out for seven days.
+  published. A new version of an action or the compiler is not used until it has been out for
+  seven days.
 
 **Speed**
 
