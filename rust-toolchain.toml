@@ -1,6 +1,6 @@
 # Pinned, because the same source only builds to the same bytes with the same compiler.
 [toolchain]
-channel = "1.100.1"
+channel = "1.101.0"
 components = ["clippy", "rustfmt"]
 targets = ["x86_64-pc-windows-msvc", "x86_64-pc-windows-gnu"]
 profile = "minimal"
