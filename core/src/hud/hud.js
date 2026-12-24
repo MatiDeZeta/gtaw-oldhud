@@ -47,6 +47,9 @@
   // the old HUD at 1280x720 and 1600x900, which agree to within a pixel on every line.
   const CAP = 0.0358, DROP = 0.0485, DROP_BASE = 0.0017;
 
+  // How wide the outline is, as a fraction of the screen's height. How dark is in the stylesheet.
+  const OUTLINE = 1.75 / 900;
+
   // Docked text starts this far right of its point.
   const INSET = 0.0008;
 
@@ -99,20 +102,24 @@
   root.id = ROOT;
 
   // Every write to the page goes through one of these two, which skip the ones that would change
-  // nothing. Most messages change one number, and this is what makes them cost one text node.
+  // nothing. Most messages change one number, and this is what makes them cost one text node and
+  // its outline.
   const put = (text, value) => { if (text.data !== value) text.data = value; };
   const set = (node, property, value) => {
     const seen = node._set || (node._set = {});
     if (seen[property] !== value) { seen[property] = value; node.style[property] = value; }
   };
 
-  // One drawn string, made of coloured parts. Each part is a text node.
+  // One drawn string, made of coloured parts. Each part is a text node. The outline is a second
+  // copy of the whole string behind them, on a layer of its own, so that it is one even shade
+  // however the copies it is made of overlap.
   const lines = {};
   const line = (name, group, cls, ...colours) => {
     const node = element('div', 'ohud-line ' + cls, root);
+    const outline = element('span', 'ohud-outline', node).appendChild(document.createTextNode(''));
     const parts = colours.map((colour) =>
       element('span', colour && 'ohud-' + colour, node).appendChild(document.createTextNode('')));
-    return (lines[name] = { node, parts, group, on: null });
+    return (lines[name] = { node, outline, parts, group, on: null });
   };
   line('cash', 'cash', 'ohud-mid ohud-cash', '');
   line('bank', 'bank', 'ohud-mid ohud-bank', '');
@@ -131,7 +138,10 @@
   line('odometer', 'vehicle', '', '');
   line('footer', 'footer', 'ohud-mid', '', 'yellow', '');
 
-  const write = (name, ...texts) => texts.forEach((t, i) => put(lines[name].parts[i], t));
+  const write = (name, ...texts) => {
+    texts.forEach((t, i) => put(lines[name].parts[i], t));
+    put(lines[name].outline, texts.join(''));
+  };
   write('admin', 'Admin-Duty');
   write('tester', 'Tester-Duty');
   write('els', 'ELS');
@@ -142,6 +152,7 @@
   // The game sized text by how tall it came out, so this works backwards: it measures the face
   // the browser actually chose and finds the font size that draws capitals the right height.
   const ink = element('canvas').getContext('2d');
+  ink.fontKerning = 'none';
   const REFERENCE = ['Brouge Avenue / Carson Avenue', '$189,256', '1.08 mi.', 'Davis'];
   let capRatio = 0.7, squeeze = 1, baselines = new Map();
 
@@ -157,9 +168,8 @@
     const ours = widths(CFG.builtIn), theirs = widths(CFG.fonts);
     let fit = 0;
     for (let i = 0; i < REFERENCE.length; i++) fit += ours.of[i] / theirs.of[i] / REFERENCE.length;
-    // Closer than this is the original face, give or take rounding. Further than the other two is
-    // not a face that squeezing is going to rescue.
-    squeeze = Math.abs(fit - 1) > 0.03 && fit > 0.35 && fit < 1.8 ? fit : 1;
+    // Further out than this is not a face that squeezing is going to rescue.
+    squeeze = fit > 0.35 && fit < 1.8 ? fit : 1;
     capRatio = theirs.cap > 0 ? theirs.cap / 200 : 0.7;
     baselines = new Map();
     set(root, 'fontWeight', CFG.fontWeight);
@@ -374,11 +384,11 @@
 
     // The game surrounded every glyph with an outline. Eight copies of the text, one in each
     // direction, is that.
-    const w = CFG.outlineWidth * Math.max(1, H / 1080);
+    const w = CFG.outlineWidth * OUTLINE * H;
     set(root, 'transform', nudge.x || nudge.y
       ? `translate(${nudge.x * 100}vw,${nudge.y * 100}vh)` : '');
     root.style.setProperty('--ohud-outline', w > 0
-      ? [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]
+      ? [[-.75, -.75], [0, -1], [.75, -.75], [-1, 0], [1, 0], [-.75, .75], [0, 1], [.75, .75]]
           .map(([x, y]) => `${x * w}px ${y * w}px 0 var(--ohud-edge)`).join(',')
       : 'none');
 

@@ -8,3 +8,8 @@ gtaw-oldhud.log
 gtaw-oldhud.log.prev
 gtaw-oldhud.settings.txt
 gtaw-oldhud.layout.txt
+
+# The original face is licensed. Whoever has a copy keeps it to themselves.
+gtaw-oldhud.font.*
+*.ttf
+*.otf

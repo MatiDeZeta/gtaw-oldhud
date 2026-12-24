@@ -50,13 +50,15 @@ const HELPERS: &str = r#"(() => {
   window.T = {
     line, root,
     post: (action, data) => window.postMessage({ action, data }, '*'),
-    text: (name) => line(name).textContent,
+    // The parts of a line, without the outline behind them.
+    spans: (name) => [...line(name).children].filter((c) => c.className !== 'ohud-outline'),
+    text: (name) => T.spans(name).map((c) => c.textContent).join(''),
     // Drawn or not, for each of the names given.
     shown: (...names) => names.map((n) =>
       line(n).getClientRects().length ? line(n).className.includes('ohud-faded') ? 'faded' : 'yes'
                                       : 'no').join(' '),
     // The colour of each part that says anything.
-    parts: (name) => [...line(name).children].filter((c) => c.textContent)
+    parts: (name) => T.spans(name).filter((c) => c.textContent)
       .map((c) => (c.className.replace('ohud-', '') || '-') + ':' + c.textContent).join('|'),
     // Where the text starts, or its middle for a centred line, and where its baseline is.
     at: (name) => {
@@ -574,7 +576,7 @@ fn where_everything_goes() {
     };
     let (floor, inset) = (0.985 * H, 0.0008);
     page.install(|_| {});
-    page.post("HUD::SET_STATE", "{ cardinal: 'N' }");
+    page.post("HUD::SET_STATE", "{ cardinal: 'N', bank: 189256 }");
     page.drive("{ speed: 1, kms: 1, fuel: 50, isPlane: true, elsVisible: true }");
     page.post("NUI::Hud::ToggleTip", "{ tip: 'admin', visible: true }");
 
@@ -870,4 +872,46 @@ fn the_worker_installs_it_and_keeps_it_there() {
         let text = fs::read_to_string(dir.join("gtaw-oldhud.layout.txt")).ok()?;
         (text == wanted).then_some(())
     });
+}
+
+/// The built-in face has the original's proportions, and the outline is one see-through layer.
+#[test]
+fn how_the_text_is_drawn() {
+    let Some((_stage, mut page)) = stage() else {
+        return;
+    };
+    page.install(|_| {});
+
+    // Widths in capital heights, which are the original's own.
+    page.is("document.fonts.check('40px GTAWOldHudCondensed')", "true");
+    for (text, wanted) in [("H", 0.580), ("$189,256", 3.753), ("Davis", 2.219)] {
+        let got = page.eval(&format!(
+            "{{ const ink = document.createElement('canvas').getContext('2d');
+             ink.font = '400 1000px GTAWOldHudCondensed';
+             String(ink.measureText('{text}').width / ink.measureText('H').actualBoundingBoxAscent) }}"
+        ));
+        let got: f64 = got.parse().unwrap();
+        assert!(
+            (got - wanted).abs() < 0.01,
+            "{text} is {got} wide, not {wanted}"
+        );
+    }
+
+    let outline = "T.line('speed').querySelector('.ohud-outline')";
+    page.drive("{ speed: 12, kms: 1, fuel: 50 }");
+    page.is(&format!("{outline}.textContent"), "MPH 12");
+    page.post("NUI::Speedometer::State", "{ speed: 13 }");
+    page.is(&format!("{outline}.textContent"), "MPH 13");
+    let style = format!("getComputedStyle({outline})");
+    page.is(&format!("{style}.opacity"), "0.6");
+    page.is(&format!("{style}.color"), "rgba(0, 0, 0, 0)");
+    // Eight copies, straight up being as far as the outline reaches: 1.75 pixels at 900.
+    page.is(
+        &format!("String({style}.textShadow.split('rgb').length - 1)"),
+        "8",
+    );
+    page.is(
+        &format!("String({style}.textShadow.includes(' 0px -1.75px 0px'))"),
+        "true",
+    );
 }

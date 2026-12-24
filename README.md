@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="MIT"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.0.0-8b5cf6?style=flat-square" alt="Version"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.0.1-8b5cf6?style=flat-square" alt="Version"></a>
   <a href="https://github.com/MatiDeZeta/gtaw-oldhud/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/MatiDeZeta/gtaw-oldhud/build.yml?style=flat-square&label=build" alt="Build"></a>
   <a href="https://github.com/MatiDeZeta/gtaw-oldhud/releases/latest"><img src="https://img.shields.io/github/downloads/MatiDeZeta/gtaw-oldhud/total?style=flat-square&color=22c55e" alt="Downloads"></a>
   <a href="https://fivem.net/"><img src="https://img.shields.io/badge/FiveM-.asi_plugin-f40552?style=flat-square" alt="FiveM"></a>
@@ -232,7 +232,7 @@ The old HUD used the game's own HUD face, **Chalet Comprime Cologne Sixty**. It 
 
 1. **`gtaw-oldhud.font.ttf` next to the `.asi`**, if it is there. `.ttf`, `.otf`, `.woff` and `.woff2` all work and the name is a setting. This is how to get the original face exactly: put your own copy there.
 2. **Chalet Comprime Cologne Sixty installed on the machine**, asked for by name.
-3. **The face built into the plugin**, which is [Antonio](https://github.com/googlefonts/antonioFont) under the SIL Open Font License, given the original's proportions: its width, its stroke weight, and the gap it left after each letter, all measured from screenshots of the old HUD. [`tools/build_font.py`](tools/build_font.py) is the whole of that and [`font/`](font/) has what went in and what came out. No outline of the original is copied.
+3. **The face built into the plugin**, which is [Antonio](https://github.com/googlefonts/antonioFont) under the SIL Open Font License, given the original's proportions: how wide and how tall each character is, how thick its strokes are, and how much room it takes. [`tools/build_font.py`](tools/build_font.py) is the whole of that and [`font/`](font/) has what went in and what came out. Only those measurements are taken from the original. No outline of it is copied.
 
 The first two are the exact letter shapes. The third is a close match and not a copy, so if you know the original well you will find letters that differ.
 

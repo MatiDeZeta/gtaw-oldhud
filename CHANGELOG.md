@@ -1,5 +1,19 @@
 # Changelog
 
+## v2.0.1
+
+2.0.0 looked bolder than the old HUD did. Settings and layout files keep working as they are.
+
+- **Lighter strokes.** The built-in face was 11% too heavy.
+- **The right proportions.** Every character now has the width, height and spacing the original had.
+  Small letters were 7% too tall, the tails of g, p and y were half as long as they should be, and
+  full stops were too small.
+- **A softer outline.** It was a thin line of solid black, which made the text look bolder still. The
+  old HUD's was wider and see-through, and grew with the screen, and now this one is and does.
+  `outline_width` multiplies it, and `1.0` is the old HUD's.
+- **The original font is spaced as the game spaced it.** With your own `gtaw-oldhud.font.ttf`, pairs of
+  letters were pulled together in a way the game never did, and long lines came out too short.
+
 ## v2.0.0
 
 Rewritten in Rust, and redrawn from measurements of the old HUD. Settings and layout files from

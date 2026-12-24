@@ -11,6 +11,7 @@
   font-family:var(--ohud-font);
   font-weight:var(--ohud-weight);
   text-rendering:geometricPrecision;
+  font-kerning:none;  /* the game did not kern */
   -webkit-font-smoothing:antialiased;
   transition:opacity 200ms linear;
   contain:strict;
@@ -28,10 +29,16 @@
   white-space:pre;
   line-height:1;
   color:var(--ohud-text);
-  text-shadow:var(--ohud-outline);
   opacity:var(--ohud-alpha);
   transform:scaleX(var(--ohud-sx,1));
   transform-origin:0 50%;
+}
+/* The outline, behind the text and see-through as a whole. */
+#gtaw-oldhud-root .ohud-outline{
+  position:absolute; left:0; top:0; z-index:-1;
+  color:transparent;
+  text-shadow:var(--ohud-outline);
+  opacity:0.6;
 }
 #gtaw-oldhud-root .ohud-mid{
   transform:translateX(-50%) scaleX(var(--ohud-sx,1));

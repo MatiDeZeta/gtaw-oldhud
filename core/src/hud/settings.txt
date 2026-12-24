@@ -97,9 +97,8 @@ units = imperial
 # multiplies every text scale; 1.0 is the size the old HUD drew at.
 font_scale = 1.0
 
-# How heavy to draw it. 400 is the weight of the old HUD's own strokes, measured from
-# screenshots of it, and the built-in face is a variable font, so anything from 200 to 700 is a
-# real instance of it and not a synthesised one.
+# How heavy to draw it. 400 is the weight of the old HUD's own strokes. The built-in face is a
+# variable font, so anything from 200 to 700 is a real instance of it and not a synthesised one.
 font_weight = 400
 
 # Nudges for the whole block beside the minimap, as a fraction of the screen: 0.01 is one
@@ -114,7 +113,8 @@ dock_y = 0.0
 # ---- colour ----------------------------------------------------------------------------
 # text_color is everything not listed separately. blue is the speed, altitude and heading
 # numbers; yellow is the gamemode and version; red, orange and green are the fuel bars, in
-# that order, and green is also ATC ONLINE. outline_width is in pixels on a 1080p screen.
+# that order, and green is also ATC ONLINE. outline_width
+# multiplies the outline's width; 1.0 is the old HUD's.
 text_color    = #ffffff
 cash_color    = #73ba83
 bank_color    = #ffffff
